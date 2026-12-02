@@ -1,57 +1,62 @@
-# 01 — Matriz de Decisão: Quando NÃO Usar DDD nem Clean Architecture Pesada
+# 01 — Como Escolher a Arquitetura Certa Sem Chutar (Matriz de Decisão)
 
-> **Verdade incômoda da engenharia de software:** usar DDD completo + Clean Architecture de 4 camadas + 12 interfaces para um cadastro de catálogo ou relatório administrativo **não é "boas práticas"** — é **over-engineering** que atrasa entregas, multiplica boilerplate e dificulta manutenção.
->
-> Este handbook é o par complementar do [**DDD & Clean Architecture Handbook (Python)**](https://github.com/gfgomes/ddd-clean-architecture-python-handbook): lá você aprende a dominar **complexidade alta**; aqui você aprende as **5 melhores arquiteturas simples e profissionais** para os **70–80% do código de qualquer empresa** onde simplicidade vence!
+> **Ideia principal:** você **não** precisa usar o mesmo padrão no sistema inteiro, nem começar com a arquitetura mais complexa do mercado. Escolha sempre o jeito **mais simples** que resolve bem o problema de hoje.
 
 ---
 
-## 1. A Árvore de Decisão Pragmática (Baseada em Khononov & Fowler)
+## 1. Por Que Muita Gente Erra ao Começar com DDD?
 
-Antes de escolher uma arquitetura, responda **3 perguntas objetivas** sobre o módulo (não sobre a empresa inteira — módulos diferentes do mesmo sistema podem usar padrões diferentes!):
+Quando um iniciante ouve falar de **DDD (Domain-Driven Design)** e **Clean Architecture**, é comum achar que *"código profissional = muitos arquivos, muitas pastas e muitas interfaces"*.
 
-1. **As regras de negócio são complexas, com muitas invariantes acopladas e estado rico?** (ex.: Checkout anti-overselling + Ledger de Partida Dobrada → **Sim**; Cadastro de produto / CRUD de cupom / Onboarding simples → **Não**).
-2. **Existe algoritmo puro pesado de cálculo/decisão sem estado complexo de ciclo de vida?** (ex.: Cálculo de frete por CEP/peso/volume/tabela de transportadora → **Sim!**).
-3. **O módulo tem muitas features independentes que mudam separadamente (telas, relatórios, endpoints de backoffice)?** (ex.: Painel administrativo de E-Commerce → **Sim!**).
+Na vida real acontece o oposto:
+- Para **cadastrar um produto** ou **gerar um relatório de vendas**, criar 8 arquivos só deixa o código lento de escrever e difícil de ler.
+- DDD e Clean Architecture são ferramentas incríveis, mas feitas para **problemas realmente difíceis** (ex.: checkout com 500 pessoas disputando o último item em estoque, ou divisão financeira de dinheiro entre vendedores).
+- Nos outros **70% a 80% do sistema**, padrões mais simples são **mais rápidos, mais claros e dão menos bugs**.
+
+*(Quando você tiver um módulo realmente complexo, temos o repositório parceiro: [**DDD & Clean Architecture Handbook (Python)**](https://github.com/gfgomes/ddd-clean-architecture-python-handbook).)*
+
+---
+
+## 2. O Teste das 4 Perguntas (Escolha em 1 Minuto)
+
+Olhe para a funcionalidade que você precisa programar **agora** e siga o caminho abaixo:
 
 ```mermaid
 flowchart TD
-    START["Novo Módulo / Projeto"] --> Q1{"Regras complexas com<br/>muitas invariantes e dinheiro/estoque?"}
-    Q1 -->|"Sim (Core Domain)"| DDD["DDD Tático + Clean Architecture<br/>(ver repo complementar!)"]
-    Q1 -->|"Não"| Q2{"Algoritmo puro de cálculo/regra<br/>(frete, imposto, pontuação)?"}
-    Q2 -->|"Sim"| FCIS["5. Functional Core / Imperative Shell<br/>(Núcleo puro + Casca fina I/O)"]
-    Q2 -->|"Não"| Q3{"Várias features independentes<br/>(endpoints, relatórios, comandos)?"}
-    Q3 -->|"Sim"| VSA["4. Vertical Slice Architecture<br/>(1 arquivo/pasta por caso de uso)"]
-    Q3 -->|"Não"| Q4{"CRUD com validações simples<br/>sobre tabelas bem definidas?"}
-    Q4 -->|"Sim (muito simples)"| AR["2. Active Record<br/>(Objeto + SQL juntos)"]
-    Q4 -->|"Sim (com 2-3 passos por fluxo)"| TS["1. Transaction Script ou<br/>3. Layered Enxuto (Router→Service→Repo)"]
+    START["O que vou programar hoje?"] --> Q1{"Tem regras financeiras ou de estoque<br/>muito complexas que custam dinheiro se errar?"}
+    Q1 -->|"Sim"| DDD["Use DDD + Clean Architecture<br/>(ver repositório parceiro)"]
+    Q1 -->|"Não"| Q2{"É uma conta cheia de regras<br/>(ex.: frete, imposto, preço, juros)?"}
+    Q2 -->|"Sim"| FCIS["5. Functional Core / Imperative Shell<br/>(Calculadora pura + Casca fina)"]
+    Q2 -->|"Não"| Q3{"É um painel com várias telas,<br/>filtros e relatórios diferentes?"}
+    Q3 -->|"Sim"| VSA["4. Vertical Slice Architecture<br/>(1 arquivo completo por funcionalidade)"]
+    Q3 -->|"Não"| Q4{"É um cadastro direto de tabela<br/>(criar, editar, listar, apagar)?"}
+    Q4 -->|"Sim (bem direto)"| AR["2. Active Record<br/>(Ficha que sabe se salvar)"]
+    Q4 -->|"Sim (com 2 ou 3 passos extras)"| TS["1. Transaction Script ou<br/>3. 3 Camadas Enxutas"]
 ```
 
 ---
 
-## 2. Comparativo Direto das 5 Alternativas Simples × DDD Completo
+## 3. Tabela Resumo (Sem Complicação)
 
-| Arquitetura | Complexidade | Boilerplate | Melhor Uso no E-Commerce | Quando ABANDONAR e evoluir |
-| :--- | :---: | :---: | :--- | :--- |
-| **1. Transaction Script** | Mínima | Quase zero | Onboarding de Seller, scripts ETL, webhooks simples, jobs agendados | Quando a mesma validação começa a ser copiada em 5 scripts diferentes |
-| **2. Active Record** | Baixa | Muito baixo | Catálogo de Produtos (CRUD + publicar/arquivar), cadastro de categorias/endereços | Quando uma entidade passa a coordenar 4 tabelas com regras cruzadas complexas |
-| **3. Layered Enxuto (3 camadas)** | Baixa–Média | Baixo | Gestão de Cupons promocionais, backoffice tradicional em time júnior/pleno | Quando `Service` vira um "God Service" de 1.500 linhas mexido por 5 devs ao mesmo tempo |
-| **4. Vertical Slice Architecture** | Média | Baixo | Backoffice completo com dezenas de telas, relatórios e comandos independentes | Quando regras pesadas são compartilhadas entre muitas fatias (extraia um núcleo puro ou domínio!) |
-| **5. Functional Core / Imperative Shell** | Média | Muito baixo | **Cálculo de Frete, Impostos, Precificação, Elegibilidade de Promoção** | Quando há máquina de estados longa com múltiplas entidades persistidas juntas |
-| **DDD + Clean Architecture** *(repo parceiro)* | Alta | Médio–Alto | Checkout anti-overselling, Split de Pagamentos, Ledger Contábil | **Não use** em CRUD simples, protótipos ou subdomínios genéricos |
-
----
-
-## 3. Regra de Ouro do Arquiteto Sênior
-
-> **Escolha a arquitetura MAIS SIMPLES que mantém o código fácil de ler, testar e mudar hoje — e que deixa uma porta de saída limpa caso o módulo cresça amanhã.**
-
-Em um mesmo E-Commerce Python profissional, é completamente normal e saudável ter:
-- `src/checkout/` e `src/payments/` → **DDD + Clean Architecture** (Core Domain crítico)
-- `src/shipping/` → **Functional Core / Imperative Shell** (algoritmo puro de frete)
-- `src/catalog/` → **Active Record** ou **Vertical Slice** (CRUD + filtros + relatórios)
-- `src/seller_onboarding/` → **Transaction Script** (fluxo linear passo a passo)
+| Se o seu trabalho hoje é... | Use este padrão | Quantos arquivos? | Exemplo real neste repo |
+| :--- | :--- | :---: | :--- |
+| Um passo a passo linear (cadastrar vendedor + gravar log) | **1. Transaction Script** | 1 arquivo | `examples/01-transaction-script-seller-onboarding/` |
+| Cadastro simples de tabela (criar/publicar/arquivar produto) | **2. Active Record** | 1 arquivo | `examples/02-active-record-catalog/` |
+| API web pequena onde você quer separar rota, regra e SQL | **3. 3 Camadas Enxutas** | 3 arquivos | `examples/03-layered-lean-coupons/` |
+| Várias funcionalidades independentes no mesmo projeto | **4. Vertical Slice** | 1 por feature | `examples/04-vertical-slice-backoffice/` |
+| Regra de cálculo cheia de `if`/`else` (frete, imposto, desconto) | **5. Functional Core / Shell** | 2 arquivos | `examples/05-functional-core-shipping/` |
 
 ---
 
-**Próximo capítulo:** [02 — Transaction Script (O Poder da Simplicidade Linear)](02-transaction-script.md)
+## 4. Mini-Desafio (2 Minutos)
+
+Pense em uma loja online que você usa todo dia. Qual padrão você escolheria para cada pedaço?
+1. Tela para o lojista editar título e foto de um produto → **Active Record** (ou **Vertical Slice**).
+2. Robô que roda à meia-noite para desativar cupons vencidos → **Transaction Script**.
+3. Calculadora que descobre o preço do frete e quantos dias úteis leva para chegar no CEP do cliente → **Functional Core, Imperative Shell**.
+
+Simples assim! Agora vamos ver cada um dos 5 padrões com calma e código real.
+
+---
+
+**Anterior:** [00 — Começando do Absoluto Zero](00-comecando-do-absoluto-zero.md) | **Próximo:** [02 — Transaction Script (A Receita de Bolo)](02-transaction-script.md)

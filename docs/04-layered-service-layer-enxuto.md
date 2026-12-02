@@ -1,35 +1,48 @@
-# 04 — Arquitetura em 3 Camadas Enxutas (Router → Service → Repository)
+# 04 — 3 Camadas Enxutas (O Atendente, o Gerente e o Estoquista)
 
-> **O "feijão com arroz" bem feito:** quando Transaction Script ou Active Record já começam a misturar HTTP com SQL, mas Clean Architecture + DDD completo ainda seria exagero, a arquitetura em **3 Camadas Enxutas** oferece organização cristalina com quase zero burocracia.
+> **Analogia:** imagine uma loja bem organizada com **3 pessoas**, cada uma com um papel claro:
+> 1. **Atendente (`api_fastapi.py`):** fala com o cliente na porta (recebe o JSON da internet e devolve o status HTTP `200`, `404` ou `422`). **Não decide regras.**
+> 2. **Gerente (`service.py`):** sabe as regras da loja (*"o cupom só vale em pedidos acima de R$ 100"*, *"desconto máximo é 90%"*). **Não sabe nada de HTTP nem de SQL.**
+> 3. **Estoquista (`repository.py`):** sabe abrir o banco de dados, buscar e salvar linhas com SQL. **Não inventa regras de negócio.**
 
 ---
 
-## 1. Anatomia das 3 Camadas Pragmáticas
+## 1. Como as 3 Camadas Conversam
 
 ```mermaid
 flowchart LR
-    API["1. API / Router (api_fastapi.py)<br/>Valida HTTP + chama Service"] --> SVC["2. Service (service.py)<br/>Regras simples + orquestração"]
-    SVC --> REPO["3. Repository (repository.py)<br/>SQL limpo + retorna dataclasses"]
-    REPO <--> DB[("Banco de Dados")]
+    AT["1. Atendente (api_fastapi.py)<br/>Recebe HTTP e devolve resposta"] --> GER["2. Gerente (service.py)<br/>Valida regras de cupom"]
+    GER --> EST["3. Estoquista (repository.py)<br/>Executa SQL no banco"]
+    EST <--> DB[("Banco SQLite / Postgres")]
 ```
 
-### Qual a diferença prática para Clean Architecture completa?
-1. **Sem camada separada de Ports/Protocols obrigatória:** o `Service` recebe o `CouponRepository` direto (em Python, você ainda pode passar um substituto em testes ou usar SQLite `:memory:` em 1ms!).
-2. **Sem duplicação tripla de DTOs:** `Coupon` é uma única `@dataclass` usada entre `repository.py` e `service.py` — só a borda HTTP (`api_fastapi.py`) tem seu schema Pydantic de request.
-3. **Sem Aggregates / Domain Events / ACL** quando o domínio não precisa disso.
+Olhe por que isso é tão bom para quem está começando a construir APIs:
+- **Testar fica super fácil:** você consegue testar o **Gerente (`service.py`)** direto em Python, sem precisar subir o servidor FastAPI nem fazer requisições HTTP!
+- **Código organizado sem exagero:** são apenas **3 arquivos** fáceis de navegar em `examples/03-layered-lean-coupons/` — sem criar 15 interfaces ou 10 classes extras de DTO.
 
 ---
 
-## 2. Como Evitar o "God Service" nas 3 Camadas
+## 2. Regra de Ouro que Evita Bagunça
 
-O maior risco da arquitetura em camadas é todo código novo cair dentro de um único `ecommerce_service.py` de 2.000 linhas. Evite isso com 3 regras simples:
-1. **1 Service por recurso/subdomínio pequeno** (`coupon_service.py`, `catalog_service.py`), nunca um `app_service.py` gigante.
-2. **Zero objetos HTTP (`Request`, `HTTPException`) dentro do `service.py`** — levante exceções Python simples (`CouponNotFoundError`, `CouponExpiredError`) e deixe o router traduzir para `404`/`422`.
-3. **Quando um recurso crescer além de 6–8 endpoints independentes**, migre o módulo para **Vertical Slice Architecture** (próximo capítulo!).
+> **Nunca coloque `HTTPException` (do FastAPI) dentro do `service.py`!**
 
-Veja o exemplo completo executável de **Gestão de Cupons Promocionais** (incluindo borda FastAPI) em:
-👉 [`examples/03-layered-lean-coupons/`](../examples/03-layered-lean-coupons/README.md)
+Por quê? Porque se amanhã você quiser usar o mesmo `CouponService` dentro de um script de terminal ou de um robô agendado, ele não depende da internet. No `service.py`, levante erros simples do Python (`CouponNotFoundError`, `CouponRuleViolationError`). Quem traduz esses erros para `404` ou `422` é o **Atendente (`api_fastapi.py`)**.
+
+### Erro Comum de Iniciantes ("God Service")
+Colocar **toda a loja inteira** (cupons + produtos + usuários + entregas + pagamentos) dentro de um único `main_service.py` de 2.000 linhas. Em vez disso, faça **1 Service pequeno por assunto** (`coupon_service.py`, `catalog_service.py`).
 
 ---
 
-**Anterior:** [03 — Active Record](03-active-record.md) | **Próximo:** [05 — Vertical Slice Architecture (Organizar por Feature / Caso de Uso)](05-vertical-slice-architecture.md)
+## 3. Rode Agora e Faça o Mini-Desafio
+
+```powershell
+python -m unittest discover -s examples/03-layered-lean-coupons -p "test_*.py" -v
+```
+
+**Mini-Desafio (5 min):** em `examples/03-layered-lean-coupons/service.py`, adicione um método `deactivate_coupon(code)` (e o `UPDATE coupons SET active = 0` no `repository.py`). Depois escreva um teste em `test_coupons.py` provando que tentar aplicar um cupom desativado lança `CouponNotFoundError`.
+
+👉 Veja todos os caminhos em [`examples/03-layered-lean-coupons/README.md`](../examples/03-layered-lean-coupons/README.md).
+
+---
+
+**Anterior:** [03 — Active Record](03-active-record.md) | **Próximo:** [05 — Vertical Slice Architecture (Uma Gaveta Pronta por Tarefa)](05-vertical-slice-architecture.md)

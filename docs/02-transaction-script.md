@@ -1,51 +1,68 @@
-# 02 — Transaction Script (O Poder da Simplicidade Linear)
+# 02 — Transaction Script (A Receita de Bolo Passo a Passo)
 
-> **Referências:** Martin Fowler (*Patterns of Enterprise Application Architecture*) · Vlad Khononov (*Learning Domain-Driven Design*, Cap. 5).
+> **Analogia:** pense em uma **receita de bolo**. Passo 1: confira se tem os ingredientes (validação). Passo 2: misture e leve ao forno (grava no banco). Passo 3: entregue o bolo pronto (retorna o resultado). **Uma função faz o passo a passo inteiro do começo ao fim.**
 
 ---
 
-## 1. O Que É Transaction Script?
+## 1. O Que É na Prática?
 
-É o padrão mais simples e subestimado da engenharia de software: **cada operação de negócio é uma função procedural direta** que:
-1. Valida a entrada,
-2. Executa as operações no banco dentro de **uma transação atômica** (`with conn:`),
-3. Retorna o resultado.
+Em vez de criar várias classes e camadas, cada ação do sistema é **uma função Python comum e direta**.
 
-Sem hierarquia de classes, sem fábricas, sem 4 camadas de DTOs. **Qualquer desenvolvedor júnior entende o arquivo inteiro em 2 minutos.**
+No nosso exemplo real — **cadastro e aprovação de vendedores (Sellers) em um Marketplace** — temos apenas 3 funções em **1 único arquivo** (`examples/01-transaction-script-seller-onboarding/seller_onboarding.py`):
+- `register_seller(...)` → valida nome, e-mail e CNPJ (14 dígitos), salva o vendedor como `PENDING_KYC` *(aguardando conferência de documentos)* e grava uma linha no histórico de auditoria.
+- `approve_seller(...)` → confere se o vendedor existe e está esperando aprovação, muda para `ACTIVE` e grava quem aprovou.
+- `suspend_seller(...)` → exige um motivo obrigatório, muda para `SUSPENDED` e grava o motivo.
 
 ```mermaid
 flowchart LR
-    IN["Entrada (dados do Seller)"] --> FN["Função register_seller(conn, ...)"]
-    FN --> VAL["1. Valida CNPJ/e-mail"]
-    VAL --> TX["2. Transação SQL (INSERT seller + INSERT audit_log)"]
-    TX --> OUT["3. Retorna dict / dataclass"]
+    A["1. Chegam os dados<br/>(nome, CNPJ, e-mail)"] --> B["2. Valida tudo<br/>(CNPJ tem 14 dígitos?)"]
+    B --> C["3. Abre transação SQL<br/>(salva vendedor + salva log)"]
+    C --> D["4. Devolve o vendedor criado"]
 ```
 
 ---
 
-## 2. Quando Usar (e Quando Evitar)
+## 2. O Segredo de Ouro: A Transação "Tudo ou Nada" (`with conn:`)
 
-### Use Transaction Script quando:
-- O fluxo é **linear e procedimental** (ex.: cadastrar seller, importar planilha CSV de preços, processar webhook simples, gerar relatório diário, rodar job de limpeza).
-- O time precisa entregar rápido sem dívida de abstração prematura.
-- Cada transação tem regras simples que não precisam ser reaproveitadas em 10 lugares diferentes.
+Repare neste trecho real de `examples/01-transaction-script-seller-onboarding/seller_onboarding.py`:
 
-### Evite Transaction Script quando:
-- Você percebe que está **copiando e colando as mesmas regras de negócio** entre 5 ou 6 funções diferentes (sinal de que está na hora de extrair um **Functional Core** ou **Domain Model**).
+```python
+with conn:
+    conn.execute(
+        "INSERT INTO sellers (seller_id, legal_name, cnpj, email, status) VALUES (?, ?, ?, ?, ?)",
+        (seller_id, clean_name, clean_cnpj, email.strip().lower(), "PENDING_KYC"),
+    )
+    conn.execute(
+        "INSERT INTO seller_audit_log (seller_id, action, actor) VALUES (?, ?, ?)",
+        (seller_id, "REGISTERED", "self-service"),
+    )
+```
 
----
-
-## 3. Como Deixar um Transaction Script Profissional em Python
-
-"Simples" **não** significa "bagunçado". Um Transaction Script profissional segue 4 regras:
-1. **Funções pequenas e coesas** com *type hints* claros (`def approve_seller(conn: sqlite3.Connection, seller_id: str, reviewer: str) -> SellerRecord:`).
-2. **Transação explícita** (`with conn:`) — nunca deixe metade gravada se a segunda query falhar!
-3. **Queries parametrizadas** (`?` / `%s`) — zero concatenação de strings SQL.
-4. **Testes automatizados rápidos** usando SQLite `:memory:`.
-
-Veja o exemplo completo executável em:
-👉 [`examples/01-transaction-script-seller-onboarding/`](../examples/01-transaction-script-seller-onboarding/README.md)
+- **Por que o `with conn:` importa?** Ele garante **"tudo ou nada"**: se o segundo `INSERT` (o log de auditoria) der erro, o primeiro `INSERT` (o vendedor) é **desfeito automaticamente**. O banco nunca fica pela metade!
+- **Por que usamos `?` no SQL em vez de `f"VALUES ('{cnpj}')"`?** Porque passar os valores separados (`?`) impede invasores de injetarem comandos maliciosos no banco (*SQL Injection*).
 
 ---
 
-**Anterior:** [01 — Matriz de Decisão](01-matriz-de-decisao-quando-nao-usar-ddd.md) | **Próximo:** [03 — Active Record (Objeto + Persistência Sem Cerimônia)](03-active-record.md)
+## 3. Quando Usar e Quando Parar de Usar
+
+- **Use sem medo quando:** o fluxo é curto e linear (10 a 50 linhas por função), como cadastro, aprovação simples, envio de e-mail, importação de arquivo CSV ou robô agendado.
+- **Sinal de alerta (hora de mudar):** quando você perceber que copiou e colou os mesmos `if`s de validação em 4 ou 5 funções diferentes.
+
+### Erro Comum de Iniciantes
+Escrever **uma única função gigante de 400 linhas** fazendo 5 coisas diferentes. Transaction Script bom tem **várias funções curtinhas e fáceis de ler** (uma por ação).
+
+---
+
+## 4. Rode Agora e Faça o Mini-Desafio
+
+```powershell
+python -m unittest discover -s examples/01-transaction-script-seller-onboarding -p "test_*.py" -v
+```
+
+**Mini-Desafio (5 min):** abra `examples/01-transaction-script-seller-onboarding/seller_onboarding.py` e crie uma 4ª função `reactivate_seller(conn, seller_id, actor)` que só permite reativar um vendedor que esteja com status `'SUSPENDED'`, gravando `"REACTIVATED"` no `seller_audit_log`. Depois adicione um teste em `test_seller_onboarding.py`!
+
+👉 Veja todos os caminhos em [`examples/01-transaction-script-seller-onboarding/README.md`](../examples/01-transaction-script-seller-onboarding/README.md).
+
+---
+
+**Anterior:** [01 — Como Escolher a Arquitetura](01-matriz-de-decisao-quando-nao-usar-ddd.md) | **Próximo:** [03 — Active Record (A Ficha Inteligente)](03-active-record.md)

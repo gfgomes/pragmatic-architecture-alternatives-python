@@ -1,43 +1,38 @@
-# 07 — Evolução Progressiva Sem Reescrita (Do Simples ao DDD)
+# 07 — Comecei Simples e o Projeto Cresceu: Como Evoluir Sem Reescrever Tudo
 
-> **O maior medo de quem escolhe uma arquitetura simples:** *"E se o sistema crescer muito depois? Vou ter que reescrever tudo do zero?"*
-> **Resposta curta:** **NÃO**, desde que você saiba reconhecer os **gatilhos objetivos** de evolução e migre **um módulo/fatia de cada vez** (nunca o repositório inteiro em um "Big Rewrite").
+> **O maior medo de quem está começando:** *"E se eu escolher um padrão simples hoje e daqui a 6 meses o sistema ficar enorme? Vou ter que jogar tudo fora e começar do zero?"*
+>
+> **A boa notícia:** **NÃO!** Você nunca precisa reescrever o projeto inteiro. Você melhora **só o pedaço que começou a doer**, um degrau de cada vez.
 
 ---
 
-## 1. A Escada de Evolução Arquitetural
+## 1. O Termômetro de Dor (Quando Subir um Degrau)
 
-```mermaid
-flowchart LR
-    S1["1. Transaction Script<br/>(1 função + SQL)"] -->|"Mesma regra repetida<br/>em 3+ lugares"| S2["2. Active Record ou<br/>3 Camadas Enxutas"]
-    S2 -->|"Features crescendo<br/>e gerando conflito de merge"| S3["3. Vertical Slice<br/>(1 arquivo por caso de uso)"]
-    S3 -->|"Cálculos/regras puras<br/>ficando complexas"| S4["4. Functional Core<br/>dentro da fatia"]
-    S4 -->|"Invariantes críticas,<br/>dinheiro/estoque/múltiplos contextos"| S5["5. DDD + Clean Architecture<br/>SÓ nesse módulo crítico!"]
+Use esta tabela como guia prático no dia a dia:
+
+| Onde você está hoje | Sinal claro de que chegou a hora de evoluir | O que fazer (sem jogar o resto fora!) |
+| :--- | :--- | :--- |
+| **1. Transaction Script** *(receita de bolo)* | Você copiou e colou os mesmos `if`s de validação em 4 funções diferentes | Junte os dados e validações daquela tabela em um **Active Record** (ou extraia uma função pura) |
+| **2. Active Record** *(ficha inteligente)* | O `.save()` começou a mexer em 3 tabelas diferentes e enviar e-mail | Separe em **3 Camadas Enxutas** (`api` → `service` → `repository`) |
+| **3. 3 Camadas Enxutas** *(atendente/gerente/estoquista)* | O `service.py` virou um monstro de 700 linhas onde todo mundo esbarra no mesmo arquivo | Quebre cada funcionalidade em seu próprio arquivo com **Vertical Slice** (`features/...`) |
+| **4. Vertical Slice** *(1 gaveta por tarefa)* | Uma das fatias tem uma conta cheia de `if`/`else` difícil de testar com banco | Tire a conta para um **Functional Core** puro (`functional_core.py`) só naquela fatia! |
+| **5. Qualquer padrão acima** | Um módulo virou o coração financeiro/crítico da empresa (dinheiro real, disputa de estoque, vários times integrando) | Promova **SOMENTE esse módulo crítico** para **DDD + Clean Architecture** seguindo o [repositório parceiro](https://github.com/gfgomes/ddd-clean-architecture-python-handbook)! |
+
+---
+
+## 2. Um Projeto Real Mistura Padrões (e Isso É Ótimo!)
+
+Você **não** precisa escolher um único padrão para a empresa inteira. Num E-Commerce real de sucesso, a pasta `src/` fica limpa e equilibrada assim:
+
+```text
+src/
+├── seller_onboarding/    # Transaction Script (fluxo simples e direto)
+├── catalog/              # Active Record ou Vertical Slice (muitos cadastros e filtros)
+├── shipping/             # Functional Core + Imperative Shell (conta pura de frete)
+└── checkout/             # DDD + Clean Architecture (dinheiro + estoque concorrente!)
 ```
 
----
-
-## 2. Sinais Concretos (Gatilhos) para Subir um Degrau
-
-| Você está em... | Sinal de dor real no dia a dia | Próximo passo cirúrgico (sem reescrever o resto!) |
-| :--- | :--- | :--- |
-| **Transaction Script** | Copiou a mesma validação de CNPJ/preço em 4 funções diferentes | Extraia as validações para um **Active Record** ou uma função pura compartilhada |
-| **Active Record** | `.save()` tem efeitos colaterais demais ou 1 tabela não representa mais o caso de uso | Mova a orquestração para um **Service** (3 Camadas) ou **Vertical Slice** |
-| **3 Camadas Enxutas** | `coupon_service.py` passou de 600 linhas e todo PR dá conflito de merge | Quebre por caso de uso em **Vertical Slices** (`features/create_coupon.py`, `features/redeem_coupon.py`, `features/coupon_report.py`) |
-| **Vertical Slice** | Precisa criar 8 mocks de banco só para testar um cálculo complexo de frete/imposto | Extraia o cálculo para um **Functional Core** (`functional_core.py`) puro sem I/O |
-| **Functional Core / Vertical Slice** | O módulo virou **Core Domain** (dinheiro real, concorrência de estoque, integração com outros times/contextos) | Promova **apenas esse módulo** para **DDD + Clean Architecture** (Aggregate + Ports + ACL + Fitness Function via AST) seguindo o [DDD & Clean Architecture Handbook](https://github.com/gfgomes/ddd-clean-architecture-python-handbook)! |
-
----
-
-## 3. Regra de Ouro da Coexistência
-
-Um sistema profissional **não precisa ser homogêneo**! Dentro do mesmo repositório Python (Monólito Modular), você pode ter:
-- `src/backoffice/features/` em **Vertical Slice**
-- `src/shipping/` em **Functional Core, Imperative Shell**
-- `src/seller_onboarding/` em **Transaction Script**
-- `src/checkout/` e `src/payments/` em **DDD + Clean Architecture**
-
-Cada parte paga **exatamente** o nível de complexidade que o seu problema real exige — nem mais, nem menos.
+Cada pedaço tem **exatamente a complexidade que merece** — nem simples demais a ponto de virar bagunça, nem complexo demais a ponto de travar o time!
 
 ---
 

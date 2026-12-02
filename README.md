@@ -1,68 +1,70 @@
 <div align="center">
 
-# Pragmatic Architecture Alternatives (Python)
+# Arquitetura de Código Simples na Prática (Python para Novatos)
 
-**Guia Completo de Arquiteturas Simples e Profissionais — Quando NÃO Usar DDD nem Clean Architecture Pesada (com Exemplos Executáveis em Python Limpo)**
+**Guia Passo a Passo com Linguagem Fácil, Analogias do Dia a Dia e Exemplos Reais em Python — Para Organizar Projetos Sem Complicar com DDD**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](docs/08-cookbook-comandos-python.md)
-[![Patterns](https://img.shields.io/badge/Patterns-5%20Pragmatic%20Architectures-1A7F37?style=for-the-badge)](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md)
-[![Zero Overengineering](https://img.shields.io/badge/Philosophy-Zero%20Over--Engineering-6E40C9?style=for-the-badge)](docs/07-evolucao-progressiva-sem-reescrita.md)
-[![Companion](https://img.shields.io/badge/Companion-DDD%20%2B%20Clean%20Handbook-BF8700?style=for-the-badge)](https://github.com/gfgomes/ddd-clean-architecture-python-handbook)
+[![Beginner Friendly](https://img.shields.io/badge/Did%C3%A1tica-Do%20Zero%20para%20Novatos-1A7F37?style=for-the-badge)](docs/00-comecando-do-absoluto-zero.md)
+[![Patterns](https://img.shields.io/badge/Padr%C3%B5es-5%20Alternativas%20Simples-6E40C9?style=for-the-badge)](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md)
+[![Next Level](https://img.shields.io/badge/Pr%C3%B3ximo%20N%C3%ADvel-DDD%20%2B%20Clean%20Handbook-BF8700?style=for-the-badge)](https://github.com/gfgomes/ddd-clean-architecture-python-handbook)
 
-[Matriz de Decisão](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md) · [Evolução Sem Reescrita](docs/07-evolucao-progressiva-sem-reescrita.md) · [Cookbook de Comandos](docs/08-cookbook-comandos-python.md) · [Glossário do Zero](docs/09-glossario-termos-tecnicos-e-siglas.md) · [Exemplos Executáveis](examples/README.md)
+[Comece Aqui (Do Zero)](docs/00-comecando-do-absoluto-zero.md) · [Qual Escolher?](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md) · [Comandos Prontos](docs/08-cookbook-comandos-python.md) · [Glossário Fácil](docs/09-glossario-termos-tecnicos-e-siglas.md) · [Exemplos](examples/README.md)
 
 </div>
 
 ---
 
-> [!IMPORTANT]
-> **Par oficial do [DDD & Clean Architecture Handbook (Python)](https://github.com/gfgomes/ddd-clean-architecture-python-handbook):**
-> Em qualquer empresa real, **70% a 80% do código não precisa de DDD completo nem de 4 camadas cerimoniais**. Este guia apresenta as **5 melhores arquiteturas pragmáticas e enxutas** para subdomínios simples/de apoio, MVPs, backoffices e algoritmos puros — usando **subdomínios reais de E-Commerce** (*Onboarding de Sellers, Catálogo de Produtos, Gestão de Cupons, Relatórios de Vendas e Cálculo de Frete Regional*), **100% executáveis e testados em Python**.
+> [!TIP]
+> **Novo em arquitetura de software?** Comece pelo capítulo **[00 — Começando do Absoluto Zero](docs/00-comecando-do-absoluto-zero.md)**. Tudo aqui é explicado com analogias simples (cozinha, receita de bolo, ficha de loja, atendente/gerente/estoquista, calculadora e mensageiro) e traz **mini-desafios de 5 minutos** para você praticar no código real!
 
-## Mapa de Escolha Rápida
+## Qual Jeito de Organizar o Código Escolher? (Resumo Visual)
 
 ```mermaid
 flowchart LR
-    Q["Qual é a natureza do módulo?"] --> P1["Fluxo linear / script / job<br/>→ Transaction Script"]
-    Q --> P2["CRUD direto centrado em tabela<br/>→ Active Record"]
-    Q --> P3["API clássica com regras leves<br/>→ 3 Camadas Enxutas"]
-    Q --> P4["Backoffice com muitas features<br/>→ Vertical Slice Architecture"]
-    Q --> P5["Cálculo/decisão pura complexa<br/>→ Functional Core / Imperative Shell"]
-    Q -.->|"Core Domain crítico<br/>(dinheiro/estoque)"| DDD["DDD + Clean Architecture<br/>(repositório parceiro)"]
+    Q["O que você está programando?"] --> P1["Passo a passo linear<br/>→ Transaction Script<br/>(Receita de bolo)"]
+    Q --> P2["Cadastro de tabela (CRUD)<br/>→ Active Record<br/>(Ficha inteligente)"]
+    Q --> P3["API com algumas regras<br/>→ 3 Camadas Enxutas<br/>(Atendente → Gerente → Estoquista)"]
+    Q --> P4["Várias telas e relatórios<br/>→ Vertical Slice<br/>(1 gaveta por tarefa)"]
+    Q --> P5["Contas cheias de if/else<br/>→ Functional Core / Shell<br/>(Calculadora + Mensageiro)"]
+    Q -.->|"Problema financeiro/estoque<br/>muito complexo"| DDD["DDD + Clean Architecture<br/>(repositório parceiro)"]
 ```
 
 ---
 
-## Índice Completo da Documentação (10 Capítulos)
+## Trilha de Leitura Fácil (Leia na Ordem `00` → `10`)
 
-| # | Capítulo | O que você vai dominar |
+| # | Capítulo | Analogia / O que você vai aprender |
 | :-: | :--- | :--- |
-| **01** | [Matriz de Decisão: Quando NÃO Usar DDD](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md) | Árvore de decisão objetiva e tabela comparativa das 5 alternativas × DDD completo |
-| **02** | [Transaction Script](docs/02-transaction-script.md) | Funções procedurais limpas + transação SQL atômica (Fowler / Khononov) |
-| **03** | [Active Record](docs/03-active-record.md) | Objeto + validação + persistência juntos sem cerimônia (Fowler / Django / SQLModel) |
-| **04** | [3 Camadas Enxutas (Router → Service → Repo)](docs/04-layered-service-layer-enxuto.md) | Organização clássica sem explosão de DTOs nem interfaces vazias |
-| **05** | [Vertical Slice Architecture](docs/05-vertical-slice-architecture.md) | Organizar por caso de uso/feature isolada com zero conflito de merge (Jimmy Bogard) |
-| **06** | [Functional Core, Imperative Shell](docs/06-functional-core-imperative-shell.md) | Testabilidade de Clean Architecture em < 1ms com 1/5 do boilerplate (Gary Bernhardt) |
-| **07** | [Evolução Progressiva Sem Reescrita](docs/07-evolucao-progressiva-sem-reescrita.md) | Sinais concretos para subir 1 degrau cirurgicamente sem "Big Rewrite" |
-| **08** | [Cookbook de Comandos Python (Do Zero)](docs/08-cookbook-comandos-python.md) | Exemplo real pronto para cada comando (`unittest`, `pytest`, `ruff`, `uvicorn`/FastAPI) |
-| **09** | [Glossário Completo: Termos Técnicos e Siglas](docs/09-glossario-termos-tecnicos-e-siglas.md) | **Do zero:** termos técnicos em linguagem direta + todas as siglas A–Z |
-| **10** | [Fontes e Leituras Recomendadas](docs/10-fontes-e-leituras-recomendadas.md) | Fowler (PoEAA), Khononov, Bogard, Bernhardt, Simon Brown e *Cosmic Python* |
+| **00** | [Começando do Absoluto Zero](docs/00-comecando-do-absoluto-zero.md) | **A Analogia da Cozinha:** o que é arquitetura e as 4 palavras essenciais sem jargão |
+| **01** | [Como Escolher Sem Chutar (Matriz de Decisão)](docs/01-matriz-de-decisao-quando-nao-usar-ddd.md) | Teste das 4 perguntas para escolher a arquitetura certa em 1 minuto |
+| **02** | [Transaction Script](docs/02-transaction-script.md) | **Receita de bolo:** 1 função limpa + transação "tudo ou nada" no banco + mini-desafio |
+| **03** | [Active Record](docs/03-active-record.md) | **Ficha inteligente:** objeto que sabe se validar e se salvar no banco + mini-desafio |
+| **04** | [3 Camadas Enxutas](docs/04-layered-service-layer-enxuto.md) | **Atendente → Gerente → Estoquista:** API separada de regra e SQL + mini-desafio |
+| **05** | [Vertical Slice Architecture](docs/05-vertical-slice-architecture.md) | **1 gaveta pronta por tarefa:** 1 arquivo completo por funcionalidade + mini-desafio |
+| **06** | [Functional Core, Imperative Shell](docs/06-functional-core-imperative-shell.md) | **Calculadora + Mensageiro:** contas puras testadas em 1 milissegundo sem banco + mini-desafio |
+| **07** | [Comecei Simples e Cresceu: Como Evoluir](docs/07-evolucao-progressiva-sem-reescrita.md) | **Termômetro de dor:** como melhorar só o pedaço que cresceu sem reescrever tudo |
+| **08** | [Cookbook de Comandos Python (Do Zero)](docs/08-cookbook-comandos-python.md) | Todos os comandos explicados passo a passo com exemplos prontos para copiar |
+| **09** | [Glossário Fácil: Termos Técnicos e Siglas](docs/09-glossario-termos-tecnicos-e-siglas.md) | Qualquer palavra técnica ou sigla explicada em português simples (A–Z) |
+| **10** | [Fontes e Próximos Passos](docs/10-fontes-e-leituras-recomendadas.md) | Autores clássicos e link para o repositório parceiro de DDD + Clean Architecture |
 
 ---
 
-## 5 Exemplos Executáveis em Python Limpo ([`examples/`](examples/README.md))
+## 5 Exemplos Reais em Python para Rodar e Mexer ([`examples/`](examples/README.md))
 
-| # | Caminho Completo no Repositório | Padrão | Domínio Real de E-Commerce |
+| # | Caminho Completo no Repositório | Padrão | Exemplo Real de Loja Online (Zero TODO!) |
 | :-: | :--- | :--- | :--- |
-| **01** | [`examples/01-transaction-script-seller-onboarding/`](examples/01-transaction-script-seller-onboarding/README.md) | **Transaction Script** | Onboarding de Seller + KYC + log de auditoria em transação SQLite |
-| **02** | [`examples/02-active-record-catalog/`](examples/02-active-record-catalog/README.md) | **Active Record** | Catálogo de Produtos (CRUD, validação, publicação e arquivamento) |
-| **03** | [`examples/03-layered-lean-coupons/`](examples/03-layered-lean-coupons/README.md) | **3 Camadas Enxutas** | Gestão de Cupons (`repository.py` + `service.py` + `api_fastapi.py`) |
-| **04** | [`examples/04-vertical-slice-backoffice/`](examples/04-vertical-slice-backoffice/README.md) | **Vertical Slice Architecture** | Backoffice com 3 fatias independentes (`create_product`, `update_price`, `sales_report`) |
-| **05** | [`examples/05-functional-core-shipping/`](examples/05-functional-core-shipping/README.md) | **Functional Core, Imperative Shell** | Cálculo de Frete Regional, Peso Cúbico, Frete Grátis e Sobretaxa Frágil |
+| **01** | [`examples/01-transaction-script-seller-onboarding/`](examples/01-transaction-script-seller-onboarding/README.md) | **Transaction Script** | Cadastro e aprovação de vendedores + histórico de auditoria |
+| **02** | [`examples/02-active-record-catalog/`](examples/02-active-record-catalog/README.md) | **Active Record** | Catálogo de produtos (criar, publicar, arquivar e filtrar) |
+| **03** | [`examples/03-layered-lean-coupons/`](examples/03-layered-lean-coupons/README.md) | **3 Camadas Enxutas** | Cupons de desconto (valor mínimo, limite de usos e API FastAPI) |
+| **04** | [`examples/04-vertical-slice-backoffice/`](examples/04-vertical-slice-backoffice/README.md) | **Vertical Slice** | Painel da loja: criar produto, mudar preço com margem mínima e relatório de vendas |
+| **05** | [`examples/05-functional-core-shipping/`](examples/05-functional-core-shipping/README.md) | **Functional Core / Shell** | Calculadora de frete (peso cúbico, frete grátis, item frágil e dias úteis) |
 
 ---
 
-## Quickstart de 10 Segundos (Zero Dependências Externas!)
+## Rode Todos os Testes Agora (Sem Instalar Nada!)
+
+Abra o terminal na pasta do repositório e cole:
 
 ```powershell
 python -m unittest discover -s examples/01-transaction-script-seller-onboarding -p "test_*.py" -v

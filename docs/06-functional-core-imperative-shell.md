@@ -1,46 +1,54 @@
-# 06 — Functional Core, Imperative Shell (Testabilidade Máxima, Zero Boilerplate)
+# 06 — Functional Core, Imperative Shell (A Calculadora e o Mensageiro)
 
-> **Referência:** Gary Bernhardt (*Boundaries*, 2012) — um dos padrões mais adorados em Python moderno por entregar **quase todos os benefícios de testabilidade da Clean Architecture com 1/5 do número de arquivos e zero mocks!**
+> **Analogia:** imagine um escritório com **2 papéis bem simples**:
+> - **A Calculadora (`functional_core.py`):** você entrega os números na mão dela (peso da caixa, dimensões, preço, se é frágil, tarifa da região e data de hoje) e ela devolve o valor do frete e a data de entrega. Ela **não abre banco de dados, não usa internet e não olha o relógio do computador**.
+> - **O Mensageiro (`imperative_shell.py`):** ele vai no banco buscar a tarifa do CEP, entrega tudo na mão da Calculadora, pega a resposta pronta e salva a cotação no banco. **Ele não faz nenhuma conta nem tem `if` complicado.**
 
 ---
 
-## 1. A Ideia em Uma Frase
+## 1. Por Que Esse Padrão É Um "Superpoder" em Python?
 
-Separe seu código em **apenas 2 partes**:
-
-1. **Functional Core (`functional_core.py`):** 100% **funções puras** + `@dataclass(frozen=True)`. Recebe dados imutáveis, calcula a decisão/resultado e devolve dados imutáveis. **Zero banco, zero HTTP, zero `datetime.now()`, zero `random`, zero mocks nos testes!**
-2. **Imperative Shell (`imperative_shell.py`):** uma casca fina e burra que faz o I/O — **lê** os dados do banco/HTTP → **chama** o Functional Core → **salva/envia** o resultado.
+O nome técnico em inglês assusta (*Functional Core, Imperative Shell*), mas na prática são **apenas 2 arquivos**!
 
 ```mermaid
 flowchart LR
-    subgraph SHELL["Imperative Shell (I/O fino — sem 'if' complexo)"]
-        R["1. Lê tabela de frete e CEP do banco"]
-        W["3. Salva cotação gerada no banco"]
-    end
-
-    subgraph CORE["Functional Core (100% Funções Puras · Testado em < 1ms)"]
-        FN["2. calculate_shipping_quote(cart, rate_table, today)<br/>Peso cúbico, frete grátis, sobretaxa frágil, prazo útil"]
-    end
-
-    R --> FN --> W
+    A["Mensageiro (imperative_shell.py)<br/>1. Busca tarifa do CEP no banco"] --> B["Calculadora (functional_core.py)<br/>2. Calcula peso cúbico, frete grátis,<br/>frágil e dias úteis (100% puro!)"]
+    B --> C["Mensageiro (imperative_shell.py)<br/>3. Salva cotação no banco"]
 ```
 
----
+### Veja a diferença gigante na hora de testar:
+Para testar uma regra difícil de frete (ex.: *"se o pedido passar de R$ 299 ganha frete grátis, MAS se tiver item frágil perde o frete grátis e paga R$ 15 extras"*), você **não precisa subir banco, nem criar mock, nem simular relógio**! Olhe o teste real:
 
-## 2. Por Que FCIS É Tão Bom em Python (e Quando Bate Clean Architecture Clássica)
+```python
+vase = PackageItem("SKU-VASO", weight_grams=1200, height_cm=20, width_cm=20, length_cm=20, price_cents=40000, fragile=True)
+quote = calculate_shipping_quote((vase,), rate_sp, quote_date=date(2026, 12, 1))
+assert quote.shipping_cents == 3400  # Passa em 0,001 segundo!
+```
 
-| Comparativo | Clean Architecture Clássica | Functional Core, Imperative Shell (FCIS) |
-| :--- | :--- | :--- |
-| **Testes sem banco/mocks** | Precisa criar `Protocol` + `InMemoryFake` + injetar no Use Case | **Chame a função pura direto:** `calculate_shipping_quote(cart, table)` — 3 linhas de teste! |
-| **Número de arquivos** | 5–8 arquivos por módulo | **2 arquivos** (`functional_core.py` + `imperative_shell.py`) |
-| **Controle de tempo / aleatoriedade** | Injetar interface `ClockPort` | Passe `today: date` como parâmetro simples da função! |
-| **Melhor uso real no E-Commerce** | Fluxos com estado transacional longo (Checkout + Estoque + Ledger) | **Cálculo de Frete, Impostos, Precificação Dinâmica, Regras de Cupom, Score Antifraude, Agendamento** |
-
-> **Dica de Ouro:** mesmo dentro de projetos grandes com DDD ou Vertical Slice, usar **Functional Core** para regras de cálculo e decisão torna os testes 10x mais simples e confiáveis!
-
-Veja o exemplo completo executável de **Cálculo de Frete Regional, Peso Cúbico, Frete Grátis e Sobretaxa de Frágil** em:
-👉 [`examples/05-functional-core-shipping/`](../examples/05-functional-core-shipping/README.md)
+**Dica de ouro para novatos:** repare que até a data (`quote_date=date(2026, 12, 1)`) entra como parâmetro! Por quê? Se você usasse `date.today()` dentro da conta, o teste passaria na terça-feira e quebraria no sábado por causa do fim de semana. Passando a data como argumento, o teste funciona **em qualquer dia do ano, para sempre**.
 
 ---
 
-**Anterior:** [05 — Vertical Slice Architecture](05-vertical-slice-architecture.md) | **Próximo:** [07 — Evolução Progressiva Sem Reescrita (Do Simples ao DDD)](07-evolucao-progressiva-sem-reescrita.md)
+## 2. Quando Usar Este Padrão?
+
+Sempre que o problema tiver **muitas regras de cálculo ou decisão** (vários `if`/`else`), como:
+- Cálculo de frete e prazo em dias úteis (nosso exemplo real!);
+- Cálculo de impostos, juros, parcelamento ou comissões;
+- Regras de desconto progressivo ou elegibilidade de promoção;
+- Pontuação de risco / antifraude.
+
+---
+
+## 3. Rode Agora e Faça o Mini-Desafio
+
+```powershell
+python -m unittest discover -s examples/05-functional-core-shipping -p "test_*.py" -v
+```
+
+**Mini-Desafio (5 min):** em `examples/05-functional-core-shipping/functional_core.py`, adicione uma regra: se `rate.region == "NORTE"`, some `2` dias úteis extras ao prazo se o pacote tiver mais de `5` kg cobráveis. Escreva 1 teste novo em `test_shipping_fcis.py` — repare como você nem precisa encostar no SQLite para testar!
+
+👉 Veja todos os caminhos em [`examples/05-functional-core-shipping/README.md`](../examples/05-functional-core-shipping/README.md).
+
+---
+
+**Anterior:** [05 — Vertical Slice Architecture](05-vertical-slice-architecture.md) | **Próximo:** [07 — Comecei Simples e o Projeto Cresceu: Como Evoluir Sem Reescrever Tudo](07-evolucao-progressiva-sem-reescrita.md)

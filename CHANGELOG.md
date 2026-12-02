@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes deste handbook são documentadas aqui seguindo [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.1.0] - 2026-12-02
+
+### Melhorado (Foco em Novatos)
+- Adicionado capítulo inicial **[00 — Começando do Absoluto Zero](docs/00-comecando-do-absoluto-zero.md)** explicando arquitetura de código com a analogia da cozinha e as 4 ideias essenciais sem jargão.
+- Reescritos os capítulos `01` a `07` e `README.md` com **didática extremamente simples, linguagem fácil, analogias do dia a dia** (*receita de bolo*, *ficha inteligente*, *atendente/gerente/estoquista*, *gaveta por tarefa*, *calculadora + mensageiro*), erros comuns de iniciantes e **mini-desafios práticos de 5 minutos** em cada capítulo.
+
 ## [1.0.0] - 2026-12-02
 
 ### Adicionado

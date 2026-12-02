@@ -1,50 +1,52 @@
-# 05 — Vertical Slice Architecture (Organizar por Caso de Uso)
+# 05 — Vertical Slice Architecture (Uma Gaveta Pronta por Tarefa)
 
-> **Referência:** Jimmy Bogard (*Vertical Slice Architecture*) + Simon Brown (*Package by Feature* — Cap. 34 de *Clean Architecture*).
-
-> **Por que tantos times experientes estão trocando Camadas Horizontais por Vertical Slices:** em uma arquitetura tradicional em camadas, adicionar **1 única feature** obriga você a abrir e editar 5 pastas diferentes (`routes/`, `schemas/`, `services/`, `repositories/`, `models/`). Em **Vertical Slice Architecture**, **tudo o que pertence a uma feature mora junto em uma única fatia vertical independente**.
+> **Analogia:** imagine guardar seus materiais escolares de dois jeitos diferentes:
+> - **Jeito tradicional (por camadas):** uma gaveta só com capas, outra só com folhas, outra só com canetas. Para estudar Matemática, você precisa abrir **4 gavetas diferentes**.
+> - **Vertical Slice (por funcionalidade):** uma pasta completa de **Matemática**, outra completa de **Português**, outra de **História**. Precisa mexer em "Relatório de Vendas"? Você abre **1 único arquivo** e tudo está lá!
 
 ---
 
-## 1. Camadas Horizontais vs. Fatias Verticais
+## 1. Por Que Novatos (e Sêniores!) Adoram Vertical Slice
 
-```mermaid
-flowchart TB
-    subgraph HORIZ["Camadas Horizontais (Alto acoplamento entre features)"]
-        R["routes/ (todas as features juntas)"] --> S["services/ (God Service)"] --> D["repositories/ (God Repo)"]
-    end
+Em projetos com muitas telas ou endpoints (como um painel administrativo de E-Commerce), o jeito tradicional em camadas faz você pular entre 5 pastas diferentes toda vez que quer entender **uma única tela**.
 
-    subgraph VSA["Vertical Slice Architecture (Alta coesão · Baixo acoplamento)"]
-        F1["features/create_product.py<br/>(Input + Validação + SQL + Output)"]
-        F2["features/update_price.py<br/>(Input + Regra + SQL + Histórico)"]
-        F3["features/sales_report.py<br/>(Filtro + Query SQL agregada otimizada)"]
-    end
+No **Vertical Slice Architecture** (`examples/04-vertical-slice-backoffice/`), cada funcionalidade mora no seu próprio arquivo dentro de `features/`:
+
+```text
+examples/04-vertical-slice-backoffice/
+├── shared_db.py                  # Apenas conexão/tabelas básicas
+└── features/
+    ├── create_product.py         # TUDO sobre criar produto (entrada + validação + SQL + saída)
+    ├── update_price.py           # TUDO sobre mudar preço (regra de margem 10% + SQL + histórico)
+    └── sales_report.py           # TUDO sobre relatório (1 query SQL GROUP BY super rápida!)
 ```
 
----
-
-## 2. Os 4 Superpoderes do Vertical Slice Architecture
-
-1. **Cada fatia escolhe o nível de complexidade certo para ela:**
-   - `features/sales_report.py` faz uma **query SQL direta agregada** (`SELECT ... GROUP BY ...`) — zero ORM, zero entidade, máxima performance!
-   - `features/create_product.py` usa validação simples + `INSERT`.
-   - `features/update_price.py` aplica regra de margem mínima e grava histórico de auditoria.
-   - Se amanhã `features/apply_dynamic_pricing/` ficar super complexo, **só essa fatia** usa regras ricas/DDD, sem obrigar o resto do sistema a carregar essa cerimônia!
-2. **Zero conflito de merge entre desenvolvedores:** dev A trabalha em `features/create_product.py` e dev B em `features/sales_report.py` — eles quase nunca tocam no mesmo arquivo!
-3. **Deletar código fica trivial:** uma feature morreu? Apague 1 arquivo/pasta e acabou — sem código morto esquecido em 4 camadas.
-4. **Coesão máxima (CCP na veia):** tudo que muda junto está lado a lado na mesma tela do editor.
+### Olha a mágica que acontece:
+1. **Para entender ou consertar uma tela, você abre 1 arquivo só.**
+2. **Cada arquivo usa só o que precisa:** `sales_report.py` faz uma query `SELECT ... GROUP BY` direta no banco (ultra-rápida!), sem precisar criar classe `Product` nem `Sale`! Já `update_price.py` protege a margem mínima de 10% e grava histórico.
+3. **Se uma funcionalidade deixar de existir, você apaga 1 arquivo** — zero sobra esquecida pelo projeto.
+4. **Duas pessoas trabalhando juntas quase nunca dão conflito de Git**, porque cada uma mexe no arquivo da sua própria feature.
 
 ---
 
-## 3. Regra de Ouro do Vertical Slice: "Duplicar um pouco é melhor que acoplar errado"
+## 2. Dica de Ouro para Não Estragar o Vertical Slice
 
-- **Não crie um `shared_services.py` gigante** tentando reaproveitar tudo entre fatias — isso recria o acoplamento horizontal!
-- Compartilhe apenas infraestrutura básica (`shared_db.py` com conexão/schema) ou **funções puras genuinamente universais** (ex.: validação de moeda/centavos).
-- Só extraia um helper compartilhado quando a **mesma regra de negócio exata** aparecer em **3 ou mais fatias** (Regra dos Três).
+> **Não tenha medo de repetir 3 linhas de código entre duas fatias diferentes!**
 
-Veja o exemplo completo executável com 3 fatias reais de **Backoffice de E-Commerce** (`create_product`, `update_price`, `sales_report`) em:
-👉 [`examples/04-vertical-slice-backoffice/`](../examples/04-vertical-slice-backoffice/README.md)
+Iniciantes às vezes criam um arquivo `utils_tudo.py` tentando reaproveitar qualquer 2 linhas entre `create_product.py` e `update_price.py`. Isso volta a amarrar uma feature na outra! Só crie uma função compartilhada quando a **mesma regra exata** aparecer em **3 ou mais features** (*Regra dos Três*).
 
 ---
 
-**Anterior:** [04 — 3 Camadas Enxutas](04-layered-service-layer-enxuto.md) | **Próximo:** [06 — Functional Core, Imperative Shell (Testabilidade Máxima com Mínimo Boilerplate)](06-functional-core-imperative-shell.md)
+## 3. Rode Agora e Faça o Mini-Desafio
+
+```powershell
+python -m unittest discover -s examples/04-vertical-slice-backoffice -p "test_*.py" -v
+```
+
+**Mini-Desafio (5 min):** crie uma 4ª fatia em `examples/04-vertical-slice-backoffice/features/low_margin_products.py` com a função `handle_low_margin_products(conn, max_margin_pct=20.0)` que retorna todos os produtos cuja margem esteja abaixo de 20%, e adicione um teste em `test_vertical_slices.py`!
+
+👉 Veja todos os caminhos em [`examples/04-vertical-slice-backoffice/README.md`](../examples/04-vertical-slice-backoffice/README.md).
+
+---
+
+**Anterior:** [04 — 3 Camadas Enxutas](04-layered-service-layer-enxuto.md) | **Próximo:** [06 — Functional Core, Imperative Shell (A Calculadora e o Mensageiro)](06-functional-core-imperative-shell.md)
