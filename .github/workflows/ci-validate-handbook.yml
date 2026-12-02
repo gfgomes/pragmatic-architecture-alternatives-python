@@ -1,0 +1,51 @@
+name: Validate Pragmatic Architecture Handbook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-validate:
+    name: Run All 5 Architecture Pattern Test Suites & Validate Links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run All 5 Example Pattern Suites
+        run: |
+          python -m unittest discover -s examples/01-transaction-script-seller-onboarding -p "test_*.py" -v
+          python -m unittest discover -s examples/02-active-record-catalog -p "test_*.py" -v
+          python -m unittest discover -s examples/03-layered-lean-coupons -p "test_*.py" -v
+          python -m unittest discover -s examples/04-vertical-slice-backoffice -p "test_*.py" -v
+          python -m unittest discover -s examples/05-functional-core-shipping -p "test_*.py" -v
+
+      - name: Compile-check all Python files (including FastAPI adapter)
+        run: python -m compileall -q examples/
+
+      - name: Validate Relative Markdown Links
+        run: |
+          python - <<'EOF'
+          import pathlib, re, sys
+          pattern = re.compile(r'\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)')
+          errors = 0
+          for md in pathlib.Path('.').rglob('*.md'):
+              if '.git' in md.parts:
+                  continue
+              text = md.read_text(encoding='utf-8')
+              for m in pattern.finditer(text):
+                  target = m.group(1)
+                  if target.startswith(('http://', 'https://', 'mailto:', 'file://')):
+                      continue
+                  if not (md.parent / target).resolve().exists():
+                      print(f"BROKEN LINK in {md}: {target}", file=sys.stderr)
+                      errors += 1
+          if errors:
+              sys.exit(1)
+          print("All relative Markdown links verified!")
+          EOF
